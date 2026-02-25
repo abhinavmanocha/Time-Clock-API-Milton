@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Restaurant Time Clock</title>
+    <style>
+        :root {
+            --primary: #2196F3;
+            --success: #4CAF50;
+            --danger: #F44336;
+            --warning: #FF9800;
+            --info: #00BCD4;
+            --bg: #eceff1;
+            --surface: #ffffff;
+            --text: #333333;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background-color: var(--bg); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px;
+            box-sizing: border-box;
+            user-select: none; /* Prevent text selection on tablet */
+        }
+        
+        .clock-container { 
+            background: var(--surface); 
+            padding: 40px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+            text-align: center; 
+            width: 100%; 
+            max-width: 600px; 
+            box-sizing: border-box;
+        }
+
+        .header {
+            margin-bottom: 40px;
+        }
+        
+        #time { 
+            font-size: 5rem; 
+            font-weight: 700; 
+            color: var(--text); 
+            line-height: 1;
+            margin-bottom: 10px; 
+            letter-spacing: -2px;
+        }
+        
+        #date { 
+            font-size: 1.5rem; 
+            color: #78909c; 
+            font-weight: 500;
+        }
+        
+        .employee-select {
+            margin-bottom: 30px;
+        }
+
+        select { 
+            width: 100%; 
+            padding: 20px; 
+            font-size: 1.5rem; 
+            border: 2px solid #cfd8dc; 
+            border-radius: 12px; 
+            background-color: #f8fdff;
+            color: var(--text);
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .btn-grid {
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 20px; 
+        }
+        
+        button { 
+            padding: 25px 20px; 
+            font-size: 1.5rem; 
+            border: none; 
+            border-radius: 12px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            transition: transform 0.1s, opacity 0.2s, box-shadow 0.2s; 
+            color: white; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        button:active { 
+            transform: scale(0.98);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        button:disabled { 
+            background-color: #b0bec5 !important; 
+            cursor: not-allowed; 
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-in { background-color: var(--success); }
+        .btn-out { background-color: var(--danger); }
+        .btn-lunch-start { background-color: var(--warning); color: #fff; }
+        .btn-lunch-end { background-color: var(--info); }
+        
+        #status-area {
+            margin-top: 30px;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .status-msg { 
+            font-size: 1.3rem; 
+            font-weight: bold; 
+            padding: 10px 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .status-msg.success { 
+            display: block;
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .status-msg.error { 
+            display: block;
+            background-color: #ffebee;
+            color: #c62828;
+        }
+        
+        .config-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .config-box {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            text-align: left;
+        }
+
+        .config-box h3 { margin-top: 0; }
+        
+        .config-box input, .config-box textarea {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            box-sizing: border-box;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+
+        .config-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+
+        .config-btn {
+            background-color: var(--primary);
+            padding: 15px 30px;
+            font-size: 1.1rem;
+        }
+        
+        .close-btn {
+            background-color: transparent;
+            color: #666;
+            box-shadow: none;
+            padding: 15px;
+        }
+
+        .setup-trigger {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: transparent;
+            border: none;
+            color: rgba(0,0,0,0.1);
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="clock-container">
+        <div class="header">
+            <div id="time">00:00:00</div>
+            <div id="date">Loading date...</div>
+        </div>
+
+        <div class="employee-select">
+            <select id="employeeName">
+                <option value="">-- Tap to Select Name --</option>
+                <!-- These are loaded dynamically or you can hardcode them here -->
+            </select>
+        </div>
+
+        <div class="btn-grid">
+            <button class="btn-in" onclick="punch('Punch In')">Punch In</button>
+            <button class="btn-lunch-start" onclick="punch('Start Lunch')">Start Lunch</button>
+            <button class="btn-lunch-end" onclick="punch('End Lunch')">End Lunch</button>
+            <button class="btn-out" onclick="punch('Punch Out')">Punch Out</button>
+        </div>
+
+        <div id="status-area">
+            <div id="status" class="status-msg"></div>
+        </div>
+    </div>
+
+    <!-- Hidden gear icon for setup -->
+    <button class="setup-trigger" onclick="openConfig()">⚙️</button>
+
+    <div class="config-overlay" id="configOverlay">
+        <div class="config-box">
+            <h3>Admin Settings</h3>
+            <p style="color: #666; font-size: 0.9rem;">Configure your connection to Google Sheets and manage your employee list.</p>
+            
+            <label><strong>Google App Script Web App URL:</strong></label>
+            <input type="text" id="scriptUrl" placeholder="https://script.google.com/macros/s/...">
+            
+            <label><strong>Employee List (One per line):</strong></label>
+            <textarea id="employeeListInput" rows="6" placeholder="John Doe&#10;Jane Smith&#10;Mike Johnson"></textarea>
+
+            <div class="config-actions">
+                <button class="close-btn" onclick="closeConfig()">Cancel</button>
+                <button class="config-btn" onclick="saveConfig()">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CLOCK LOGIC ---
+        function updateClock() {
+            const now = new Date();
+            let hours = now.getHours();
+            let minutes = now.getMinutes();
+            let seconds = now.getSeconds();
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            
+            hours = hours % 12;
+            hours = hours ? hours : 12; // the hour '0' should be '12'
+            minutes = minutes < 10 ? '0' + minutes : minutes;
+            seconds = seconds < 10 ? '0' + seconds : seconds;
+            
+            document.getElementById('time').textContent = hours + ':' + minutes + ':' + seconds + ' ' + ampm;
+            document.getElementById('date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- 2. CONFIGURATION LOGIC ---
+        // Default list if none exists
+        const defaultEmployees = ["John Doe", "Jane Smith", "Mike Johnson"];
+        
+        function loadConfig() {
+            // Load URL
+            const savedUrl = localStorage.getItem('restaurantTimeClockUrl');
+            if (savedUrl) document.getElementById('scriptUrl').value = savedUrl;
+            
+            // Load Employees
+            let savedEmployees = localStorage.getItem('restaurantTimeClockEmployees');
+            if (!savedEmployees) {
+                savedEmployees = defaultEmployees.join('\n');
+                localStorage.setItem('restaurantTimeClockEmployees', savedEmployees);
+            }
+            document.getElementById('employeeListInput').value = savedEmployees;
+            
+            populateDropdown(savedEmployees);
+            
+            // If no URL is set, pop open the config screen automatically
+            if (!savedUrl) {
+                openConfig();
+            }
+        }
+
+        function populateDropdown(employeeString) {
+            const select = document.getElementById('employeeName');
+            // Keep the first default option
+            select.innerHTML = '<option value="">-- Tap to Select Name --</option>';
+            
+            const employees = employeeString.split('\n').map(e => e.trim()).filter(e => e !== "");
+            employees.forEach(emp => {
+                const opt = document.createElement('option');
+                opt.value = emp;
+                opt.textContent = emp;
+                select.appendChild(opt);
+            });
+        }
+
+        function openConfig() {
+            // Ask for simple PIN to prevent employees from changing settings
+            const pin = prompt("Enter Admin PIN (Default is 1234):");
+            if (pin === "1234") {
+                document.getElementById('configOverlay').style.display = 'flex';
+            } else if (pin !== null) {
+                alert("Incorrect PIN.");
+            }
+        }
+
+        function closeConfig() {
+            document.getElementById('configOverlay').style.display = 'none';
+            // Reload original settings into the inputs to undo any unsaved changes
+            loadConfig();
+        }
+
+        function saveConfig() {
+            const url = document.getElementById('scriptUrl').value.trim();
+            const employees = document.getElementById('employeeListInput').value;
+
+            if (!url) {
+                alert("Please enter the Google Script URL.");
+                return;
+            }
+
+            localStorage.setItem('restaurantTimeClockUrl', url);
+            localStorage.setItem('restaurantTimeClockEmployees', employees);
+            
+            populateDropdown(employees);
+            
+            document.getElementById('configOverlay').style.display = 'none';
+            showStatus('Settings saved successfully!', 'success');
+        }
+
+        // --- 3. PUNCH LOGIC (SENDING TO GOOGLE) ---
+        function showStatus(message, type) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = 'status-msg ' + type;
+            
+            // Hide after 4 seconds
+            setTimeout(() => {
+                statusEl.className = 'status-msg';
+                statusEl.textContent = '';
+            }, 4000);
+        }
+
+        function punch(action) {
+            const employee = document.getElementById('employeeName').value;
+            const url = localStorage.getItem('restaurantTimeClockUrl');
+            const buttons = document.querySelectorAll('.btn-grid button');
+
+            if (!url) {
+                showStatus('System not configured. Tap the gear icon.', 'error');
+                return;
+            }
+
+            if (!employee) {
+                showStatus('Please select your name first!', 'error');
+                return;
+            }
+
+            // Disable buttons to prevent double tapping
+            buttons.forEach(btn => btn.disabled = true);
+            showStatus('Sending...', '');
+            document.getElementById('status').style.display = 'block';
+            document.getElementById('status').style.color = '#666';
+            document.getElementById('status').style.backgroundColor = 'transparent';
+
+            // Create form data (URL Encoded prevents strict CORS pre-flight errors in GAS)
+            const formData = new URLSearchParams();
+            formData.append('employee', employee);
+            formData.append('action', action);
+
+            // We use mode: 'no-cors' so the browser doesn't block the request to the Google Script.
+            // Note: with no-cors, we cannot read the response object, but the data is sent.
+            fetch(url, {
+                method: 'POST',
+                mode: 'no-cors', 
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: formData
+            })
+            .then(() => {
+                // Because of no-cors, it always ends up here if network request fires
+                showStatus(`Success! ${employee} - ${action}`, 'success');
+                document.getElementById('employeeName').value = ''; // Reset dropdown for next person
+            })
+            .catch(error => {
+                console.error('Network error:', error);
+                showStatus('Network Error. Check internet connection.', 'error');
+            })
+            .finally(() => {
+                // Re-enable buttons
+                buttons.forEach(btn => btn.disabled = false);
+            });
+        }
+
+        // Initialize App
+        window.onload = loadConfig;
+    </script>
+</body>
+</html>
